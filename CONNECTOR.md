@@ -34,7 +34,7 @@ paths, not two products.
 ## 2. The discovery flow
 
 The entire "type a URL and it connects" experience is four endpoints on one
-domain. A user says `seo.seobuild.md`, the agent does the rest.
+domain. A user says `seo.seobuild.ai`, the agent does the rest.
 
 ```
 agent POSTs /mcp
@@ -51,7 +51,7 @@ agent GETs /.well-known/oauth-authorization-server
       → learns authorize, token, and registration endpoints
       │
       ▼
-agent POSTs /oauth/register     (Dynamic Client Registration)
+agent POSTs /register     (Dynamic Client Registration)
       → self-registers, no pre-arranged credentials
       │
       ▼
@@ -75,8 +75,8 @@ difference between "works everywhere" and "works for one client".
 
 ```json
 {
-  "resource": "https://seo.seobuild.md/mcp",
-  "authorization_servers": ["https://seo.seobuild.md"],
+  "resource": "https://seo.seobuild.ai/mcp",
+  "authorization_servers": ["https://seo.seobuild.ai"],
   "scopes_supported": ["audit", "generate", "monitor"],
   "bearer_methods_supported": ["header"],
   "resource_name": "SEOBuild"
@@ -87,12 +87,12 @@ difference between "works everywhere" and "works for one client".
 
 ```json
 {
-  "issuer": "https://seo.seobuild.md",
-  "authorization_endpoint": "https://seo.seobuild.md/oauth/authorize",
-  "token_endpoint": "https://seo.seobuild.md/oauth/token",
-  "registration_endpoint": "https://seo.seobuild.md/oauth/register",
-  "revocation_endpoint": "https://seo.seobuild.md/oauth/revoke",
-  "device_authorization_endpoint": "https://seo.seobuild.md/oauth/device",
+  "issuer": "https://seo.seobuild.ai",
+  "authorization_endpoint": "https://seo.seobuild.ai/authorize",
+  "token_endpoint": "https://seo.seobuild.ai/token",
+  "registration_endpoint": "https://seo.seobuild.ai/register",
+  "revocation_endpoint": "https://seo.seobuild.ai/revoke",
+  "device_authorization_endpoint": "https://seo.seobuild.ai/oauth/device",
   "response_types_supported": ["code"],
   "grant_types_supported": [
     "authorization_code",
@@ -222,7 +222,7 @@ request → authenticate → resolve plan → check quota
 ```
 
 Over-quota responses must be actionable. `"Trial limit reached: 3 of 3 page
-generations used. Continue at https://seobuild.md/pricing"` is a sales moment.
+generations used. Continue at https://seobuild.ai/pricing"` is a sales moment.
 A bare `429` is a dead end.
 
 Record per call: account, tool, scope, timestamp, upstream cost (DataForSEO and
@@ -240,7 +240,7 @@ but it needs to be measured rather than assumed.
   TLS works. The hostname matters more than the platform, because the hostname
   is the install command.
 - **Domain:** pick something short and typeable. The domain *is* the product's
-  install UX. `seo.seobuild.md` is in the same shape as `people.lantern.md`.
+  install UX. `seo.seobuild.ai` is in the same shape as `people.lantern.md`.
 - **Sign-in:** Google OAuth only at first. Every additional field costs
   conversion, and Lantern's entire onboarding was one Google sign-in.
 - **Do not fork SKILL.md.** The connector reads the same rules file this repo
