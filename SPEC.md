@@ -1,6 +1,6 @@
 # seo-agi Technical Specification
 
-Current as of **v2.6.0**. This document describes the data layer and execution
+Current as of **v2.6.1**. This document describes the data layer and execution
 architecture. For the content rules themselves, see `SKILL.md`.
 
 ## Overview
@@ -201,7 +201,9 @@ buried inside `analysis`.
     "entity_fact_pairing": "bind every entity to a hard fact",
     "intent_divergence": "strip CTAs if informational, feature if local",
     "anti_boilerplate_linking": "contextual per chunk",
-    "anti_nlp_stuffing": "no force-repeated entity lists"
+    "anti_nlp_stuffing": "no force-repeated entity lists",
+    "semantic_variance_check": "every H2 serves Primary GBP Category + service + city",
+    "crawlable_credentials": "licenses, certifications, insurance as crawlable text"
   },
   "dom_nesting": {"target_max_depth": 3, "assessed_count": 0, "flagged": [],
                   "status": "not_assessed (no raw HTML from current parsers)"},
@@ -241,23 +243,31 @@ research_file: "~/.local/share/seo-agi/research/airport-parking-jfk-20261007.jso
 
 ## Testing
 
-Tests are plain executable scripts, not a pytest suite. Each file runs
-standalone and prints `All tests passed.` on success.
+Run the whole suite with unittest discovery:
+
+```bash
+python3 -m unittest discover tests/
+```
+
+The test files are plain scripts with module-level `test_*` functions, not
+`unittest.TestCase` classes. `tests/test_all.py` (v2.6.1) wraps each function
+as a `FunctionTestCase` so discovery collects them; before v2.6.1 discovery
+found zero tests. Each file also still runs standalone and prints
+`All tests passed.`:
 
 ```bash
 python3 tests/test_env.py
 python3 tests/test_dataforseo.py
+python3 tests/test_dataforseo_nullsafe.py
 python3 tests/test_serp_analyze.py
 python3 tests/test_massive.py
 python3 tests/test_research_v171.py
 python3 tests/test_research_v191.py
 python3 tests/test_research_v200.py
 python3 tests/test_research_v220.py
+python3 tests/test_research_v260.py
 python3 tests/test_gsc_ghost_paths.py
 ```
-
-`python3 -m unittest discover tests/` collects zero tests, because these files
-do not subclass `unittest.TestCase`. Run them directly.
 
 Mock mode needs no credentials:
 

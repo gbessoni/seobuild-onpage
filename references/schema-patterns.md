@@ -48,6 +48,44 @@ these at the end of each page as a code block.
 }
 ```
 
+## Credentials and licensing (local service pages, v2.6.0)
+
+Use the most specific LocalBusiness subtype (`Plumber`, `Electrician`,
+`RoofingContractor`, `HVACBusiness`, ...). `hasCredential` is valid on any
+Organization, which includes every LocalBusiness subtype.
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "Plumber",
+  "name": "[Business Name]",
+  "hasCredential": [
+    {
+      "@type": "EducationalOccupationalCredential",
+      "credentialCategory": "license",
+      "name": "[License type]",
+      "identifier": "{{VERIFY: [license number] | state license lookup}}",
+      "recognizedBy": {
+        "@type": "GovernmentOrganization",
+        "name": "{{VERIFY: [issuing authority] | authority website}}",
+        "url": "[authority website]"
+      },
+      "validIn": { "@type": "State", "name": "[State]" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "credentialCategory": "certification",
+      "name": "[Certification]",
+      "recognizedBy": { "@type": "Organization", "name": "{{VERIFY: [certifying body] | certifier website}}" }
+    }
+  ]
+}
+```
+
+Schema.org has no standard property for insurance or bonding status. State
+those in the visible Credentials and Licensing table only; do not invent a
+property for them.
+
 ## HowTo (guide/tutorial pages)
 
 ```json
@@ -168,6 +206,22 @@ block with front-facing markup: real `<table>` elements, or inline RDFa spans.
   <span property="name">Lot 9</span> holds
   <span property="maximumAttendeeCapacity">8500</span> vehicles.
 </span>
+```
+
+### Credential row (v2.6.0)
+
+The visible credentials table row can carry the same facts inline:
+
+```html
+<table vocab="https://schema.org/" typeof="Plumber">
+  <tr property="hasCredential" typeof="EducationalOccupationalCredential">
+    <td property="name">[License type]</td>
+    <td property="identifier">{{VERIFY: [license number] | state license lookup}}</td>
+    <td property="recognizedBy" typeof="GovernmentOrganization">
+      <span property="name">{{VERIFY: [issuing authority] | authority website}}</span>
+    </td>
+  </tr>
+</table>
 ```
 
 ### Microdata alternative

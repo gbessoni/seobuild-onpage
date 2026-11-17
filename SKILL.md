@@ -1,6 +1,6 @@
 ---
 name: seobuild-onpage
-version: 2.6.0
+version: 2.6.1
 description: >
   Write SEO pages that rank on Google AND get cited by LLMs. Uses live SERP data,
   500-token chunk architecture, RAG optimization for Gemini 3.5 Flash, the
@@ -1247,7 +1247,7 @@ For every page the skill produces, generate the rendered semantic HTML container
 - **Markdown pages with frontmatter (`.md`, `.mdx`)**: include a semantic HTML block at the top of the body (above the prose) that wraps the AI Summary Nugget and Original Research block in `<aside>` and `<section>` tags respectively, since most markdown renderers will preserve raw HTML
 - **Plain HTML (`.html`)**: produce the full document with `<main>` / `<article>` / `<section>` already in place
 
-### 3. Status Code Config Generation (310 / 410 Snippets)
+### 3. Status Code Config Generation (301 / 410 Snippets)
 
 For every legacy URL that the rewrite protocol flags as **410** (Gone), the skill must emit a concrete redirect/410 snippet matched to the project's deployment target. Do not stop at "recommend 410" -- generate the config the user can commit.
 

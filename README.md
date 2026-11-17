@@ -18,7 +18,7 @@ There is also a hosted connector for teams that want the same research without m
 
 A 7-day hosted trial and a $500/month plan are coming soon, until Stripe checkout is connected. Until then, the live paths are the free audit and the open-source install.
 
-Current version is v2.6.0. The skill now requires every H2 on a local service page to stay inside a primary category, service, and city; local FAQs to cover DIY vs professional, pricing and timelines, and guarantees and credentials; and license or insurance facts to appear as crawlable text. The quality checklist is 74 points, and a draft is flagged if it scores below 63/74. A printed scorecard is part of every output.
+Current version is v2.6.1. Research hands the v2.6.0 rules to the agent as explicit directives, and `python3 -m unittest discover tests/` runs the full suite. Since v2.6.0 the skill requires every H2 on a local service page to stay inside a primary category, service, and city; local FAQs to cover DIY vs professional, pricing and timelines, and guarantees and credentials; and license or insurance facts to appear as crawlable text. The quality checklist is 74 points, and a draft is flagged if it scores below 63/74. A printed scorecard is part of every output.
 
 ## What It Actually Does
 
@@ -306,7 +306,7 @@ python3 ~/.claude/skills/seobuild-onpage/scripts/research.py "best crm software"
 **Run unit tests:**
 ```bash
 cd ~/.claude/skills/seobuild-onpage
-python3 tests/test_env.py && python3 tests/test_serp_analyze.py && python3 tests/test_dataforseo.py
+python3 -m unittest discover tests/
 ```
 
 ---
@@ -348,7 +348,7 @@ See "Verify Your Setup" above for full test commands. Quick version:
 cd ~/.claude/skills/seobuild-onpage
 
 # Unit tests (no API keys needed)
-python3 tests/test_env.py && python3 tests/test_serp_analyze.py && python3 tests/test_dataforseo.py
+python3 -m unittest discover tests/
 
 # Mock mode (full pipeline with fixture data)
 python3 scripts/research.py "best project management tools 2026" --mock --output=compact

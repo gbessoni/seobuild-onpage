@@ -18,6 +18,7 @@ H1: [Service] in [Location] - [Value Prop]
   H2: Pricing / What Does [Service] Cost
   H2: How to Choose [a/the right] [Service Provider]
   H2: Why [Company/Location] for [Service]
+  H2: Credentials and Licensing   (local service pages, v2.6.0, crawlable text)
   H2: Frequently Asked Questions
     H3: [PAA Question 1]
     H3: [PAA Question 2]
@@ -95,6 +96,7 @@ H1: [Service/Topic] in [City, State] - [Value Prop]
   H2: Tips for [Service] in [City]
   H2: Nearby Alternatives
     [Adjacent cities/neighborhoods]
+  H2: Credentials and Licensing   (local service pages, v2.6.0, crawlable text)
   H2: FAQ
 ```
 
@@ -139,7 +141,7 @@ H1: [Product Name]: [Key Benefit] ([Year])
 
 ---
 
-## Universal Block Requirements (all templates, current as of v2.5.0)
+## Universal Block Requirements (all templates, current as of v2.6.0)
 
 These apply on top of the per-type skeletons above. Where this section and an
 older rule above disagree, this section wins.
@@ -198,8 +200,44 @@ the page.
 | Outbound citations | 5+ required | 5+ required |
 | Service scope | Single topic cluster | Exactly one service, one location |
 | GBP directive | Not applicable | Required at top of brief |
+| Credentials and Licensing section | Not applicable | Required, crawlable text (v2.6.0) |
+| FAQ Spider Clusters | Not applicable | Required: DIY vs Pro, pricing and timelines, guarantees and credentials (v2.6.0) |
+| Semantic anchor | Single topic cluster | Primary GBP Category + service + city; every H2 defensible against it (v2.6.0) |
 
 Determine intent from `research.primary_intent` before choosing a column.
+
+### Local service additions (v2.6.0)
+
+**Semantic variance.** Every H2 must be defensible as serving the Primary GBP
+Category and the target service plus city. Cut, regardless of quality or word
+count: off-topic blog filler, distant industry history ("the history of indoor
+plumbing since 1847"), non-essential portfolio or gallery padding, and
+tangential legal or regulatory guides. The "under 9 percent" target is a
+strictness posture, never a reported number.
+
+**Credentials and Licensing block.** License numbers, issuing authorities,
+certifying bodies, and insurance or bonding status are citable facts, so they
+render as crawlable text in a real `<table>`, never inside an image. Badges and
+seals stay SVG with accessible text alternatives (v2.5.0). Every value carries a
+`{{VERIFY}}` tag; never invent a license number. Keep the block within the
+three-level nesting limit.
+
+```html
+<section id="credentials">
+  <h2>Credentials and Licensing</h2>
+  <table>
+    <tr><th>Credential</th><th>Number or status</th><th>Issued or certified by</th></tr>
+    <tr><td>[License type]</td><td>{{VERIFY: [license number] | state license lookup}}</td><td>{{VERIFY: [issuing authority] | authority website}}</td></tr>
+    <tr><td>[Certification]</td><td>{{VERIFY: [certificate number or level] | certifier directory}}</td><td>{{VERIFY: [certifying body] | certifier website}}</td></tr>
+    <tr><td>General liability insurance</td><td>{{VERIFY: [coverage amount] | certificate of insurance}}</td><td>{{VERIFY: [carrier] | certificate of insurance}}</td></tr>
+    <tr><td>Bonding</td><td>{{VERIFY: [bonded yes or no, bond amount] | bond certificate}}</td><td>{{VERIFY: [surety] | bond certificate}}</td></tr>
+  </table>
+  <img src="/badges/[certifier].svg" alt="[Certifying body] certified [service] contractor">
+</section>
+```
+
+Pair the table with the `hasCredential` JSON-LD in `schema-patterns.md`. The
+JSON-LD alone does not satisfy checklist #73: the facts must be visible.
 
 ### Hard limits
 

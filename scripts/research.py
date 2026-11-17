@@ -333,6 +333,24 @@ STRUCTURAL_DIRECTIVES = {
         "exempt only because it is derived per-page from missing_spokes; "
         "identical spoke lists across pages mean it has become boilerplate."
     ),
+    # v2.6.0 -- semantic strictness and credential prominence (surfaced in v2.6.1)
+    "semantic_variance_check": (
+        "Anchor every page to ONE pair: the Primary GBP Category and the core "
+        "target service plus city. Every H2 must be defensible as serving that "
+        "pair; cut any section that is not. BANNED: off-topic blog filler, "
+        "distant industry history, non-essential portfolio or gallery padding, "
+        "tangential legal or regulatory guides. The 'under 9 percent' target is "
+        "a strictness posture, not a computed metric: never report a variance "
+        "percentage that was not measured."
+    ),
+    "crawlable_credentials": (
+        "Local service pages REQUIRE a Credentials and Licensing section as "
+        "crawlable HTML text: license numbers with the issuing authority, "
+        "certifications with the certifying body, insurance and bonding "
+        "status. NEVER inside an image. Decorative badges and seals stay SVG "
+        "with accessible text alternatives. Tag every credential {{VERIFY}}; "
+        "never invent a license number. Not applicable to informational pages."
+    ),
 }
 
 # Container tags that increase DOM nesting depth. HTML void elements never do.
@@ -542,7 +560,7 @@ def _parse_differentiators(raw: Optional[str]) -> list[str]:
     return [d.strip() for d in raw.split(",") if d.strip()]
 
 
-def load_mock_data(keyword: str) -> dict:
+def load_mock_data(keyword: str, affiliate_link: str | None = None) -> dict:
     """Load fixture data for testing without API calls."""
     fixtures_dir = (
         Path(__file__).parent.parent / "fixtures"
@@ -579,7 +597,7 @@ def load_mock_data(keyword: str) -> dict:
             "flagged": [],
             "status": "not_assessed (mock data)",
         },
-        "affiliate": build_affiliate_block(getattr(args, "affiliate_link", None)),
+        "affiliate": build_affiliate_block(affiliate_link),
         "serp": serp_data,
         "related_keywords": related_kw,
         "analysis": {
@@ -612,7 +630,7 @@ def run_research(args) -> dict:
     language = args.language or config["default_language"]
 
     if args.mock:
-        return load_mock_data(args.keyword)
+        return load_mock_data(args.keyword, getattr(args, "affiliate_link", None))
 
     if not creds["has_dataforseo"]:
         print(

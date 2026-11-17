@@ -64,7 +64,10 @@ The SKILL.md is the living document. It contains:
   timelines, guarantees and credentials. Credentials and Licensing
   section with license numbers as crawlable text (badges stay SVG).
   Tributary drafts generate in the same pass for local pages.
-  74-point checklist, threshold 63/74.
+  74-point checklist, threshold 63/74. v2.6.1 surfaces both rules to the
+  agent as research.py `semantic_variance_check` and `crawlable_credentials`
+  directives, and adds the credentials table and `hasCredential` patterns to
+  `references/`.
 - **Specificity Scoring & Format Bans** (v2.5.0): Named Source
   Attribution (claims name their source in visible copy, not just in a
   {{VERIFY}} tag). Bans on fabricated testing claims ("We tested 12 of
@@ -148,9 +151,8 @@ The SKILL.md is the living document. It contains:
 ## Running Tests
 
 ```bash
-python3 tests/test_env.py
-python3 tests/test_serp_analyze.py
-python3 tests/test_dataforseo.py
+python3 -m unittest discover tests/   # whole suite (tests/test_all.py collects the test_* functions)
+python3 tests/test_research_v260.py   # any single file also runs standalone
 
 # Mock mode research:
 python3 scripts/research.py "test keyword" --mock

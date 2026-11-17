@@ -2,6 +2,25 @@
 
 All notable changes to seo-agi are documented here.
 
+## [2.6.1] - 2026-11-17
+
+Sync audit of the v2.6.0 rules against the scripts, references, and tests.
+
+### Fixed
+- `research.py` `STRUCTURAL_DIRECTIVES` gains `semantic_variance_check` and `crawlable_credentials`. The v2.6.0 rules existed in SKILL.md but were not in the directives the research brief hands to the agent.
+- `research.py --mock` crashed with `NameError: name 'args' is not defined` since v2.2.0: `load_mock_data()` read the affiliate link from an `args` it was never passed. The link is now a parameter. Regression test in `tests/test_research_v260.py`.
+- SKILL.md heading typo: "310 / 410 Snippets" is now "301 / 410 Snippets".
+- `python3 -m unittest discover tests/` collected zero tests because the files use plain `test_*` functions. New `tests/test_all.py` wraps them as `FunctionTestCase`s; discovery now runs the full suite. Each file still runs standalone.
+
+### Added
+- `references/page-templates.md`: Credentials and Licensing H2 in the Service and Location skeletons, a crawlable `<table>` credentials block, and local-service rows for credentials, Spider Cluster FAQs, and the semantic anchor. Universal block section is now current as of v2.6.0 (it said v2.5.0).
+- `references/schema-patterns.md`: `hasCredential` / `EducationalOccupationalCredential` JSON-LD for LocalBusiness subtypes, an inline RDFa credential row, and a note that insurance and bonding have no standard schema property and stay in visible text.
+- `tests/test_research_v260.py`: directive content, required keys, and no em dashes in directives.
+
+### Notes on the originating request
+- Version labels in the request did not all match the shipped history (for example, the 410 Prune Protocol and Dual-Intent Mapping shipped in v1.7.1, ghost-path detection in v2.4.0). The CHANGELOG keeps the shipped history; nothing was relabeled.
+- `{{MANUAL CHECK}}` handling and `tried:` history live in seobuild-verify, a separate repository; see its v1.1.1 entry for the visible-attribution pairing fix.
+
 ## [2.6.0] - 2026-10-20
 
 ### Added
