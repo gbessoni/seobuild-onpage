@@ -113,6 +113,15 @@ def _tokenize(text: str) -> list[str]:
     return tokens
 
 
+def _first_parsed(content_data: list, n: int) -> list:
+    """The first n competitors that were actually parsed, as (organic index, content).
+
+    Unparsed slots (None) are skipped rather than counted, so an unreadable or
+    unresolved result does not shrink the "top N competitors" window (v2.6.2).
+    """
+    return [(i, c) for i, c in enumerate(content_data or []) if c][:n]
+
+
 def extract_target_ngrams(content_data: list, top_n_competitors: int = 3, top_k: int = 5) -> dict:
     """Scan the body text of the top N ranking competitors and return the
     top K most frequent bigrams (2-word) and trigrams (3-word) phrases.
@@ -126,9 +135,7 @@ def extract_target_ngrams(content_data: list, top_n_competitors: int = 3, top_k:
     plumbing primary_content through.
     """
     body_texts: list[str] = []
-    for content in (content_data or [])[:top_n_competitors]:
-        if not content:
-            continue
+    for _, content in _first_parsed(content_data, top_n_competitors):
         # Heading text (most signal-dense per token)
         headings = content.get("headings") or []
         body_texts.append(" ".join(h.split(": ", 1)[-1] for h in headings))
@@ -237,9 +244,7 @@ def extract_missing_spokes(
     # Original-case representative for display
     display_form: dict[str, str] = {}
 
-    for i, content in enumerate((content_data or [])[:top_n_competitors]):
-        if not content:
-            continue
+    for i, content in _first_parsed(content_data, top_n_competitors):
         competitor_url = (organic[i] if i < len(organic) else {}).get("url", "")
         host = _normalize_domain(competitor_url) if competitor_url else ""
         if not host:
@@ -404,9 +409,7 @@ def flag_deep_nesting(
     """
     flagged = []
     assessed = 0
-    for i, content in enumerate((content_data or [])[:top_n]):
-        if not content:
-            continue
+    for i, content in _first_parsed(content_data, top_n):
         html = content.get("raw_html")
         if not html:
             continue
@@ -717,19 +720,26 @@ def run_research(args) -> dict:
 
     # Step 3: Parse competitor content (top N). Massive first if available,
     # DataForSEO as per-URL fallback.
+    # content_data stays index-aligned with organic. Results with no usable URL
+    # (an unresolved Google redirect, v2.6.2) are skipped without using up one
+    # of the content_depth slots, so the next real page is read instead.
     content_data = []
     organic = serp_data.get("organic", [])
-    parse_count = min(args.content_depth, len(organic))
+    parse_count = min(args.content_depth, sum(1 for r in organic if r.get("url")))
+    parsed = 0
 
-    for i in range(parse_count):
+    for i in range(len(organic)):
+        if parsed >= parse_count:
+            break
         url = organic[i].get("url", "")
         if not url:
             content_data.append(None)
             continue
+        parsed += 1
 
         primary = "massive" if massive else "dataforseo"
         print(
-            f"Parsing content ({i+1}/{parse_count}, via {primary}): "
+            f"Parsing content ({parsed}/{parse_count}, via {primary}): "
             f"{url[:70]}...",
             file=sys.stderr,
         )

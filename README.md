@@ -18,7 +18,7 @@ There is also a hosted connector for teams that want the same research without m
 
 A 7-day hosted trial and a $500/month plan are coming soon, until Stripe checkout is connected. Until then, the live paths are the free audit and the open-source install.
 
-Current version is v2.6.1. Research hands the v2.6.0 rules to the agent as explicit directives, and `python3 -m unittest discover tests/` runs the full suite. Since v2.6.0 the skill requires every H2 on a local service page to stay inside a primary category, service, and city; local FAQs to cover DIY vs professional, pricing and timelines, and guarantees and credentials; and license or insurance facts to appear as crawlable text. The quality checklist is 74 points, and a draft is flagged if it scores below 63/74. A printed scorecard is part of every output.
+Current version is v2.6.2. Research now resolves Google's new redirect links to the real result pages (they had made every competitor look like google.com), hands the v2.6.0 rules to the agent as explicit directives, and `python3 -m unittest discover tests/` runs the full suite. Since v2.6.0 the skill requires every H2 on a local service page to stay inside a primary category, service, and city; local FAQs to cover DIY vs professional, pricing and timelines, and guarantees and credentials; and license or insurance facts to appear as crawlable text. The quality checklist is 74 points, and a draft is flagged if it scores below 63/74. A printed scorecard is part of every output.
 
 ## What It Actually Does
 

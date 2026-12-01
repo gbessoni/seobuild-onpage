@@ -2,6 +2,17 @@
 
 All notable changes to seo-agi are documented here.
 
+## [2.6.2] - 2026-12-01
+
+### Fixed
+- **Google click redirects in organic results.** Google now often serves results as `https://google.com/goto?url=<opaque>`, and DataForSEO passes that through as the result `url` with `domain` = `google.com`. Every competitor looked like google.com, and content parsing read Google's redirect page instead of the competitor's (0 words). Found on a live run for "emergency plumber dallas": 8 of 8 results wrapped. `lib/dataforseo.py` now resolves each link by following Location headers only, one at a time, and stops after two misses in a row because Google follows only a few per burst and then serves its own page (no attempt is made to get around that). Unresolved results keep the real domain from `breadcrumb` and an empty `url`.
+- **Competitor parsing skips results with no usable URL** instead of spending one of the `--content-depth` slots on them, and the top-N competitor helpers (n-grams, missing spokes, DOM depth) count the first N pages actually parsed, not the first N positions.
+- **DataForSEO read timeouts crashed the run** with a bare `TimeoutError`. The request timeout is now 90 seconds with one retry, then a normal connection error.
+
+### Verified
+- Same live query after the fix: real domains for all 8 results, 3 real page URLs, 2 pages parsed with real word counts (median 1,953 from 2 pages, previously 1 page).
+- `tests/test_google_redirects.py` on the captured response; `python3 -m unittest discover tests/` runs 103 tests.
+
 ## [2.6.1] - 2026-11-17
 
 Sync audit of the v2.6.0 rules against the scripts, references, and tests.

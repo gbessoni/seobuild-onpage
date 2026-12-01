@@ -1,6 +1,6 @@
 ---
 name: seobuild-onpage
-version: 2.6.1
+version: 2.6.2
 description: >
   Write SEO pages that rank on Google AND get cited by LLMs. Uses live SERP data,
   500-token chunk architecture, RAG optimization for Gemini 3.5 Flash, the

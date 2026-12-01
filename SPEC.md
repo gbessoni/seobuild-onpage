@@ -1,6 +1,6 @@
 # seo-agi Technical Specification
 
-Current as of **v2.6.1**. This document describes the data layer and execution
+Current as of **v2.6.2**. This document describes the data layer and execution
 architecture. For the content rules themselves, see `SKILL.md`.
 
 ## Overview
@@ -119,6 +119,15 @@ There is no `plain_text_word_count` field; word count is computed from
 `page_as_markdown` with a fallback that walks `primary_content[].text`.
 Bolded query-matched snippet phrases arrive in a per-result `highlighted`
 array, not as inline `<b>` tags.
+
+**Google click redirects (v2.6.2).** Since late 2026 Google often serves
+organic results as `https://google.com/goto?url=<opaque>`, and DataForSEO
+passes that through as `url` with `domain` = `google.com`. The destination is
+encrypted in the link. `dataforseo.py` follows each redirect (Location headers
+only, never the page body), one at a time, and stops after two misses in a row,
+because Google follows only a few per burst and then serves its own page.
+Unresolved results keep the real domain from `breadcrumb` and an empty `url`,
+and the content-parsing step reads the next result that has a real URL instead.
 
 ## Massive Web Render
 

@@ -5,20 +5,95 @@ Handles SERP results, keyword data, People Also Ask, and content parsing.
 
 import json
 import base64
+import re
+import urllib.parse
 import urllib.request
 import urllib.error
-from typing import Optional
+from typing import Callable, Optional
+
+# Since late 2026 Google often serves organic results through its own click
+# redirect (https://google.com/goto?url=<opaque>), and DataForSEO passes that
+# through as the result's `url`, with `domain` = "google.com". The destination
+# is encrypted in the link, so the only way to the real page is to follow the
+# redirect. `breadcrumb` usually still starts with the real site.
+_BROWSER_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+)
+
+
+def is_google_redirect(url: str) -> bool:
+    try:
+        p = urllib.parse.urlparse(url or "")
+    except ValueError:
+        return False
+    host = (p.hostname or "").lower()
+    google = host == "google.com" or host.endswith(".google.com")
+    return google and p.path in ("/goto", "/url")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def resolve_google_redirect(url: str, max_hops: int = 5, timeout: float = 10.0) -> Optional[str]:
+    """Follow a Google click redirect until it leaves google.com.
+
+    Reads only Location headers; never downloads the destination page.
+    Returns the real URL, or None if it cannot be resolved.
+    """
+    # Old-style /url?q=<real url> carries the destination in the clear.
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    for key in ("q", "url"):
+        for value in q.get(key, []):
+            if value.startswith(("http://", "https://")):
+                return value
+
+    opener = urllib.request.build_opener(_NoRedirect)
+    current = url
+    for _ in range(max_hops):
+        if not is_google_redirect(current):
+            return current
+        req = urllib.request.Request(current, headers={"User-Agent": _BROWSER_UA})
+        try:
+            opener.open(req, timeout=timeout).close()
+            return None  # Google answered itself instead of redirecting
+        except urllib.error.HTTPError as e:
+            location = e.headers.get("Location") if e.code in (301, 302, 303, 307, 308) else None
+            if not location:
+                return None
+            current = urllib.parse.urljoin(current, location)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+            return None
+    return None if is_google_redirect(current) else current
+
+
+def domain_from_breadcrumb(breadcrumb: str) -> str:
+    """'https://www.yelp.com › Home Services' -> 'www.yelp.com'. '' when it names no site."""
+    m = re.match(r"\s*(https?://[^\s›]+)", breadcrumb or "")
+    if not m:
+        return ""
+    return (urllib.parse.urlparse(m.group(1)).hostname or "").lower()
 
 
 class DataForSEOClient:
     """Client for DataForSEO REST API v3."""
 
     BASE_URL = "https://api.dataforseo.com/v3"
+    TIMEOUT_SECONDS = 90
+    MAX_REDIRECT_MISSES = 2
 
-    def __init__(self, login: str, password: str):
+    def __init__(
+        self,
+        login: str,
+        password: str,
+        redirect_resolver: Callable[[str], Optional[str]] = resolve_google_redirect,
+    ):
         self.login = login
         self.password = password
         self._auth_header = self._make_auth_header(login, password)
+        self._resolve_redirect = redirect_resolver
 
     @staticmethod
     def _make_auth_header(login: str, password: str) -> str:
@@ -40,18 +115,29 @@ class DataForSEOClient:
             method="POST",
         )
 
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                return json.loads(resp.read().decode())
-        except urllib.error.HTTPError as e:
-            body = e.read().decode() if e.fp else ""
-            raise RuntimeError(
-                f"DataForSEO API error {e.code}: {body}"
-            ) from e
-        except urllib.error.URLError as e:
-            raise RuntimeError(
-                f"DataForSEO connection error: {e.reason}"
-            ) from e
+        # Live endpoints sometimes take well over 30s. A read timeout used to
+        # escape as a bare TimeoutError and crash the run; now it is retried
+        # once and then reported like any other connection error.
+        attempts = 2
+        for attempt in range(1, attempts + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.TIMEOUT_SECONDS) as resp:
+                    return json.loads(resp.read().decode())
+            except urllib.error.HTTPError as e:
+                body = e.read().decode() if e.fp else ""
+                raise RuntimeError(
+                    f"DataForSEO API error {e.code}: {body}"
+                ) from e
+            except urllib.error.URLError as e:
+                raise RuntimeError(
+                    f"DataForSEO connection error: {e.reason}"
+                ) from e
+            except TimeoutError as e:
+                if attempt == attempts:
+                    raise RuntimeError(
+                        f"DataForSEO timed out after {self.TIMEOUT_SECONDS}s "
+                        f"({attempts} attempts) on {endpoint}"
+                    ) from e
 
     def serp_live(
         self,
@@ -179,12 +265,53 @@ class DataForSEOClient:
                     "description": item.get("description", ""),
                 }
 
+        self._unwrap_google_redirects(organic, items, featured_snippet)
+
         return {
             "organic": organic,
             "paa": paa_questions,
             "featured_snippet": featured_snippet,
             "total_results": result[0].get("se_results_count", 0),
         }
+
+    def _unwrap_google_redirects(self, organic: list[dict], items: list[dict], featured_snippet: Optional[dict]) -> None:
+        """Replace Google click-redirect URLs with the real page, in place.
+
+        Unresolvable results keep a best-effort domain from the breadcrumb and an
+        empty url, which the content-parsing step already skips.
+        """
+        raw_organic = [i for i in items if i.get("type") == "organic"]
+        targets = [r for r in organic if is_google_redirect(r.get("url", ""))]
+        snippet_wrapped = bool(featured_snippet and is_google_redirect(featured_snippet.get("url", "")))
+        if not targets and not snippet_wrapped:
+            return
+
+        # One at a time, and stop after two misses in a row: Google follows only a
+        # few of these redirects per burst and then serves its own page instead.
+        # The rest fall back to the breadcrumb domain rather than retrying.
+        urls = [r["url"] for r in targets] + ([featured_snippet["url"]] if snippet_wrapped else [])
+        resolved: dict[str, Optional[str]] = {}
+        misses = 0
+        for u in urls:
+            if misses >= self.MAX_REDIRECT_MISSES:
+                resolved[u] = None
+                continue
+            resolved[u] = self._resolve_redirect(u)
+            misses = 0 if resolved[u] else misses + 1
+
+        breadcrumbs = {
+            (i.get("url") or ""): i.get("breadcrumb") or "" for i in raw_organic
+        }
+        for r in targets:
+            real = resolved.get(r["url"])
+            if real:
+                r["domain"] = (urllib.parse.urlparse(real).hostname or "").lower()
+                r["url"] = real
+            else:
+                r["domain"] = domain_from_breadcrumb(breadcrumbs.get(r["url"], ""))
+                r["url"] = ""
+        if snippet_wrapped:
+            featured_snippet["url"] = resolved.get(featured_snippet["url"]) or ""
 
     def _extract_keywords(self, raw: dict) -> list[dict]:
         """Extract keyword data from labs API response."""
