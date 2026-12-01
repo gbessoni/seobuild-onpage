@@ -12,7 +12,8 @@ Not on Claude Code? See [Install + Setup](#install--setup) for Codex, OpenClaw, 
 
 There is also a hosted connector for teams that want the same research without managing keys. The free AI-visibility audit is on the site.
 
-- Site and free audit: https://seobuild-audit.onrender.com
+- Website: https://seobuildai.com
+- Free audit: https://seobuild-audit.onrender.com
 - Hosted MCP endpoint: https://seobuild-audit.onrender.com/mcp
 - Open-source repo: https://github.com/gbessoni/seobuild-onpage
 
